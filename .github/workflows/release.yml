@@ -112,10 +112,13 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git diff --quiet; then echo "no change"; exit 0; fi
           git commit -am "deploy(${OVERLAY}): ${TAG} (${GITHUB_REPOSITORY}@${GITHUB_SHA::7})"
-          for i in 1 2 3; do
-            git push origin HEAD:main && break
-            git pull --rebase origin main
-          done
+          BR="deploy/${OVERLAY}-${TAG}"
+          git switch -c "$BR"
+          git commit -am "deploy(${OVERLAY}): ${TAG} (${GITHUB_REPOSITORY}@${GITHUB_SHA::7})"
+          git push origin "$BR"
+          GH_TOKEN="$GITOPS_TOKEN" gh pr create --repo "$GITOPS_REPO" --base main --head "$BR" \
+            --title "deploy(${OVERLAY}): ${TAG}" \
+            --body "자동 생성 배포 PR · 소스 ${GITHUB_REPOSITORY}@${GITHUB_SHA} · 이미지 ${IMAGE}:${TAG}"
 
   # production Environment에 Required reviewers를 설정하면 승인 후 실행됨
   # prod ArgoCD Application은 수동 Sync이므로 Argo UI에서 Sync해야 실제 반영됨
